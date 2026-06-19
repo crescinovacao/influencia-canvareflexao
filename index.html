@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Canvas de Reflexão</title>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Aptos', 'Segoe UI', sans-serif;
+    background: #f4f8fe;
+    color: #210000;
+    min-height: 100vh;
+    padding: 24px 16px 40px;
+  }
+
+  .container { max-width: 680px; margin: 0 auto; }
+
+  .badge {
+    display: inline-block;
+    background: #007BEA;
+    color: #fff;
+    font-family: 'Raleway', sans-serif;
+    font-weight: 800;
+    font-size: clamp(10px, 2.5vw, 12px);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Raleway', sans-serif;
+    font-weight: 800;
+    font-size: clamp(22px, 5vw, 30px);
+    color: #001B71;
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+
+  .subtitle {
+    font-size: clamp(13px, 3vw, 15px);
+    color: #666;
+    margin-bottom: 28px;
+    line-height: 1.5;
+  }
+
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 20px; }
+
+  .card {
+    background: #fff;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 14px;
+    padding: 14px;
+    transition: border-color 0.2s ease;
+  }
+
+  .card:focus-within { border-color: #007BEA; box-shadow: 0 0 0 3px #B3DFFF55; }
+
+  .card-label {
+    font-size: clamp(11px, 2.5vw, 13px);
+    font-weight: 600;
+    color: #001B71;
+    margin-bottom: 8px;
+  }
+
+  .card-input {
+    font-family: 'Aptos', 'Segoe UI', sans-serif;
+    font-size: clamp(13px, 3vw, 14px);
+    color: #210000;
+    line-height: 1.6;
+    outline: none;
+    min-height: 1.6em;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .card-input:empty::before {
+    content: attr(data-placeholder);
+    color: #bbb;
+    pointer-events: none;
+  }
+
+  .btn-download {
+    width: 100%;
+    background: #007BEA;
+    color: #fff;
+    font-family: 'Raleway', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 14px 24px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.2s ease;
+  }
+
+  .btn-download:hover { background: #0063c5; }
+  .btn-download:active { background: #001B71; }
+  .btn-download:disabled { background: #aaa; cursor: not-allowed; }
+
+  .btn-clear {
+    width: 100%;
+    background: transparent;
+    color: #666;
+    font-family: 'Aptos', 'Segoe UI', sans-serif;
+    font-size: 13px;
+    padding: 10px;
+    border: none;
+    cursor: pointer;
+    margin-top: 6px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .btn-clear:hover { color: #210000; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="badge">Reflexão</div>
+  <h1>Suas anotações</h1>
+  <p class="subtitle">Use os campos abaixo para registrar suas reflexões. Ao terminar, baixe como PDF.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">Quem eu influenciei</div>
+      <div class="card-input" id="f1" contenteditable="true" data-placeholder="Escreva aqui..."></div>
+    </div>
+    <div class="card">
+      <div class="card-label">Como eu influenciei</div>
+      <div class="card-input" id="f2" contenteditable="true" data-placeholder="Escreva aqui..."></div>
+    </div>
+    <div class="card">
+      <div class="card-label">As evidências que encontrei</div>
+      <div class="card-input" id="f3" contenteditable="true" data-placeholder="Escreva aqui..."></div>
+    </div>
+  </div>
+
+  <button class="btn-download" id="btnDownload" onclick="baixarPDF()">Baixar anotações em PDF</button>
+  <button class="btn-clear" onclick="limparTudo()">Limpar tudo</button>
+</div>
+
+<script>
+  const campos = [
+    { id: 'f1', label: 'Quem eu influenciei' },
+    { id: 'f2', label: 'Como eu influenciei' },
+    { id: 'f3', label: 'As evidências que encontrei' },
+  ];
+
+  function limparTudo() {
+    if (confirm('Deseja apagar todas as anotações?')) {
+      campos.forEach(c => { document.getElementById(c.id).innerText = ''; });
+    }
+  }
+
+  function baixarPDF() {
+    const btn = document.getElementById('btnDownload');
+    btn.textContent = 'Gerando PDF...';
+    btn.disabled = true;
+    const logo = new Image();
+    logo.crossOrigin = 'anonymous';
+    logo.src = 'https://i.imgur.com/fUPVKmL.png';
+    logo.onload = () => gerarComLogo(logo, btn);
+    logo.onerror = () => gerarComLogo(null, btn);
+  }
+
+  function gerarComLogo(logoImg, btn) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+    const margin = 18;
+    const cw = 210 - margin * 2;
+
+    doc.setFillColor(0, 27, 113);
+    doc.rect(0, 0, 210, 30, 'F');
+
+    if (logoImg) {
+      const logoH = 10;
+      const logoW = logoH * (logoImg.width / logoImg.height);
+      const logoX = (210 - logoW) / 2;
+      doc.addImage(logoImg, 'PNG', logoX, 10, logoW, logoH);
+    }
+
+    let y = 44;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(16);
+    doc.setTextColor(0, 27, 113);
+    doc.text('Canvas de Reflexao', margin, y);
+    y += 10;
+
+    const PAD = 6;          // padding interno igual nos 4 lados (mm)
+    const LINE = 5;         // altura de cada linha de texto (mm)
+    const LABEL_H = 5;      // altura do label (mm)
+    const GAP = 4;          // espaco entre label e texto (mm)
+
+    campos.forEach((c) => {
+      const valor = document.getElementById(c.id).innerText.trim() || '(sem resposta)';
+      const linhas = doc.splitTextToSize(valor, cw - PAD * 2);
+      const textH = linhas.length * LINE;
+      const cardH = PAD + LABEL_H + GAP + textH + PAD;
+      if (y + cardH > 277) { doc.addPage(); y = 20; }
+      doc.setFillColor(245, 245, 245);
+      doc.setDrawColor(210, 210, 210);
+      doc.setLineWidth(0.4);
+      doc.roundedRect(margin, y, cw, cardH, 2.5, 2.5, 'FD');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10);
+      doc.setTextColor(0, 27, 113);
+      doc.text(c.label, margin + PAD, y + PAD + LABEL_H - 1.5);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(33, 0, 0);
+      doc.text(linhas, margin + PAD, y + PAD + LABEL_H + GAP + LINE - 1.5);
+      y += cardH + 8;
+    });
+
+    doc.save('Canvas de Reflexao - Anotacoes.pdf');
+    btn.textContent = 'Baixar anotações em PDF';
+    btn.disabled = false;
+  }
+</script>
+</body>
+</html>
